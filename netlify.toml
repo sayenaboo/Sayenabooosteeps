@@ -1,4 +1,9 @@
+
 [build]
   publish = "."
 [functions]
-  directory = "netlify/functions"
+  directory = "netlify/netlify/functions"
+[[redirects]]
+  from = "/"
+  to = "/index%202.html"
+  status = 200
