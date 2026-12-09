@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin Saynaboo Steps</title>
+<style>body{margin:0;background:#000;color:#e8b4bc;font:16px/1.5 sans-serif}main{max-width:640px;margin:auto;padding:16px}h1,h2{font-weight:500}
+input,select,button{font:inherit;padding:10px;margin:4px 0;background:#161112;color:#e8b4bc;border:1px solid #e8b4bc;border-radius:8px;max-width:100%}button{background:#e8b4bc;color:#000;border:0;cursor:pointer}
+.c{border:1px solid #e8b4bc55;border-radius:12px;padding:12px;margin:12px 0}nav button{margin-right:6px}img{width:80px;border-radius:8px}</style></head><body><main><h1>Saynaboo Steps · Admin</h1>
+<div id="login"><input id="pw" type="password" placeholder="Mot de passe"><button id="go">Entrer</button></div>
+<div id="app" hidden><nav><button data-t="p">Produits</button><button data-t="s">Stock</button><button data-t="o">Commandes</button></nav><p id="m" role="status"></p><div id="v"></div></div></main>
+<script>
+const $=i=>document.getElementById(i);let T=sessionStorage.getItem('t'),D,tab='p';
+const api=async(p,b)=>{const r=await fetch('/api'+p,{method:b?'POST':'GET',headers:{authorization:'Bearer '+T,'content-type':'application/json'},body:b&&JSON.stringify(b)});const j=await r.json();if(r.status===401){sessionStorage.removeItem('t');location.reload()}if(!r.ok){$('m').textContent=j.error;throw 0}return j};
+const e=(t,x,c)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;if(c)n.className=c;return n};
+const field=(ph,type='text',v='')=>{const i=e('input');i.placeholder=ph;i.type=type;i.value=v;return i};
+async function load(){D=await api('/admin/data');$('login').hidden=true;$('app').hidden=false;show()}
+$('go').onclick=async()=>{const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('pw').value})}),j=await r.json();if(!r.ok){alert(j.error);return}T=j.token;sessionStorage.setItem('t',T);load()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});
+const act=async(p,b)=>{await api(p,b);$('m').textContent='Enregistré.';await load()};
+function photo(f){return new Promise(ok=>{const i=new Image;i.onload=()=>{const k=Math.min(1,700/Math.max(i.width,i.height)),c=e('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.75))};i.src=URL.createObjectURL(f)})}
+function formProduit(p={}){const d=e('div',null,'c'),n=field('Nom','text',p.name||''),pr=field('Prix FCFA','number',p.price||''),o=field('Ancien prix (facultatif)','number',p.old_price||''),k=field('Catégorie (ex : Sandales)','text',p.category||''),f=e('input');f.type='file';f.accept='image/*';
+ const b=e('button',p.id?'Enregistrer':'Ajouter le produit');b.onclick=async()=>act('/admin/product',{id:p.id,name:n.value,price:pr.value,old_price:o.value,category:k.value,img:f.files[0]?await photo(f.files[0]):p.img||''});
+ d.append(n,pr,o,k,f,b);if(p.id){const x=e('button','Supprimer');x.onclick=()=>{if(x.textContent==='Supprimer')x.textContent='Confirmer';else act('/admin/product/delete',{id:p.id})};d.append(x)}return d}
+function show(){const v=$('v');v.textContent='';$('m').textContent='';
+ if(tab==='p'){v.append(e('h2','Nouveau produit'),formProduit());D.products.forEach(p=>{const d=formProduit(p);if(p.img){const i=e('img');i.src=p.img;d.prepend(i)}v.append(d)})}
+ if(tab==='s')D.products.forEach(p=>{const d=e('div',null,'c');d.append(e('h2',p.name));
+  D.stock.filter(s=>s.product_id===p.id).forEach(s=>{const r=e('div',`${s.color}, ${s.size} : ${s.qty}  `);[[-1,'−'],[1,'+']].forEach(([n,t])=>{const b=e('button',t);b.onclick=()=>act('/admin/stock',{product_id:p.id,color:s.color,size:s.size,delta:n});r.append(b)});d.append(r)});
+  const c=field('Couleur'),z=field('Pointure'),q=field('Quantité','number'),a=e('button','Ajouter ce stock');a.onclick=()=>act('/admin/stock',{product_id:p.id,color:c.value.trim(),size:z.value.trim(),delta:q.value});d.append(c,z,q,a);v.append(d)});
+ if(tab==='o')D.orders.forEach(o=>{const d=e('div',null,'c');d.append(e('strong','#'+o.id+' · '+o.status),e('div',o.name+' · '+o.phone),e('div',o.address),e('div',o.total+' FCFA'),e('div',o.items.map(i=>`${i.qty}× ${i.name} ${i.color} ${i.size}`).join(', ')));
+  ['delivered','cancelled'].forEach(s=>{const b=e('button',s==='delivered'?'Livrée':'Annulée');b.onclick=()=>act('/admin/order',{id:o.id,status:s});d.append(b)});v.append(d)})}
+if(T)load().catch(()=>{});
+</script></body></html>
